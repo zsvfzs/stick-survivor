@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#101827" />
+<title>Stick Survivor — Idle Arena Demo</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b1220;
+    --panel: #151f31;
+    --panel-2: #1b2940;
+    --line: #2a3a54;
+    --text: #eef4ff;
+    --muted: #9eafc8;
+    --gold: #ffd166;
+    --green: #74e0a3;
+    --red: #ff7185;
+    --blue: #79b8ff;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: radial-gradient(ellipse at 50% 0%, #1a2a43 0%, var(--bg) 58%); color: var(--text); font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  body { padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom)); }
+  .app { width: min(1200px, 100%); margin: 0 auto; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 4px 2px 14px; }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+  .logo { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(145deg, #29476b, #1a2a43); border: 1px solid #456083; display: grid; place-items: center; font-size: 25px; box-shadow: 0 5px 18px #0005; }
+  h1 { font-size: clamp(19px, 3vw, 26px); line-height: 1.1; margin: 0; letter-spacing: .02em; }
+  .subtitle { color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .header-actions { display: flex; align-items: center; gap: 8px; }
+  .save-state { color: var(--green); font-size: 11px; white-space: nowrap; }
+  button { font: inherit; cursor: pointer; color: var(--text); border: 1px solid var(--line); background: #23344e; border-radius: 10px; padding: 10px 12px; transition: filter .12s, transform .12s, border-color .12s; touch-action: manipulation; }
+  button:hover { filter: brightness(1.13); border-color: #59769d; }
+  button:active { transform: translateY(1px); }
+  button:disabled { cursor: not-allowed; opacity: .42; filter: grayscale(.35); }
+  .small-btn { padding: 8px 10px; font-size: 12px; }
+  .stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+  .stat { background: linear-gradient(180deg, #1b2940, #141e2e); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; box-shadow: 0 7px 18px #0002; }
+  .stat-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .stat-value { font-weight: 800; font-variant-numeric: tabular-nums; font-size: clamp(17px, 2.3vw, 23px); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .health-track { height: 5px; background: #344156; border-radius: 99px; margin-top: 7px; overflow: hidden; }
+  .health-fill { height: 100%; background: linear-gradient(90deg, #55d68b, #a7f0a5); width: 100%; transition: width .12s; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 12px; align-items: start; }
+  .panel { background: linear-gradient(180deg, #172338, #111b2b); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 12px 30px #0003; overflow: hidden; }
+  .panel-head { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .panel-head h2 { font-size: 14px; margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+  .wave-tag { color: var(--gold); background: #46371b66; border: 1px solid #80652d; border-radius: 7px; font-size: 11px; padding: 5px 8px; font-weight: 700; white-space: nowrap; }
+  .wave-controls { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .wave-label { color: var(--muted); font-size: 10px; white-space: nowrap; }
+  .wave-input { width: 88px; min-width: 0; padding: 7px 8px; color: var(--text); background: #101a29; border: 1px solid #405575; border-radius: 8px; font: inherit; font-size: 12px; }
+  .arena-wrap { padding: 10px; }
+  canvas { display: block; width: 100%; height: clamp(340px, 53vw, 560px); border-radius: 10px; background: #101a29; border: 1px solid #30425d; touch-action: manipulation; }
+  .arena-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; padding: 0 3px 4px; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; }
+  .upgrade-panel { padding-bottom: 10px; }
+  .gold-banner { margin: 12px; padding: 11px 12px; border-radius: 11px; background: linear-gradient(100deg, #4a391b, #2b2b29); border: 1px solid #80652d; display: flex; justify-content: space-between; align-items: center; }
+  .gold-banner span:first-child { color: #ffe6a3; font-size: 12px; }
+  .gold-number { color: var(--gold); font-weight: 900; font-variant-numeric: tabular-nums; font-size: 20px; }
+  .upgrade { margin: 0 12px 9px; padding: 11px; border: 1px solid var(--line); border-radius: 11px; background: #1b2a40; }
+  .upgrade-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .upgrade-name { font-weight: 750; font-size: 13px; }
+  .upgrade-level { color: var(--muted); font-size: 10px; }
+  .upgrade-desc { color: var(--muted); font-size: 11px; margin: 5px 0 9px; min-height: 28px; }
+  .buy-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 9px 10px; background: #263d5b; border-color: #3d5a7f; font-weight: 750; font-size: 12px; }
+  .buy-btn .price { color: var(--gold); }
+  .tab-header { flex-wrap: wrap; }
+  .tab-buttons { display: flex; gap: 5px; }
+  .tab-button { padding: 7px 10px; font-size: 11px; border-radius: 8px; background: #111c2b; color: var(--muted); }
+  .tab-button.active { background: #294463; border-color: #6387b3; color: var(--text); }
+  .tab-view { display: contents; }
+  .tab-view[hidden] { display: none; }
+  .gold-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 12px; }
+  .gold-metric { min-width: 0; padding: 12px 10px; border: 1px solid var(--line); border-radius: 11px; background: #1b2a40; }
+  .gold-metric-primary { grid-column: 1 / -1; background: linear-gradient(120deg, #49391d, #263247); border-color: #80652d; }
+  .gold-metric-label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+  .gold-metric-value { color: var(--gold); font-weight: 900; font-size: clamp(19px, 3vw, 25px); font-variant-numeric: tabular-nums; margin-top: 5px; overflow-wrap: anywhere; }
+  .gold-metric-note { color: var(--muted); font-size: 10px; line-height: 1.4; margin-top: 3px; }
+  .gold-help { margin-top: 0; }
+  .help { margin: 10px 12px 2px; padding: 10px 11px; border-radius: 10px; background: #111c2b; border: 1px solid #28384f; color: var(--muted); font-size: 11px; line-height: 1.55; }
+  .help strong { color: var(--text); }
+  .bottom-row { display: flex; gap: 8px; padding: 0 12px 4px; }
+  .bottom-row { flex-wrap: wrap; }
+  .bottom-row button { flex: 1 1 28%; font-size: 11px; padding: 9px 7px; }
+  .file-input-hidden { display: none; }
+  .gear-grid { display: grid; grid-template-columns: 1fr; gap: 8px; padding: 12px 12px 4px; }
+  .gear-slot { background: #1b2a40; border: 1px solid var(--line); border-radius: 10px; padding: 10px; }
+  .gear-slot-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; }
+  .gear-empty { color: var(--muted); font-size: 11px; font-weight: 500; }
+  .gear-item-name { font-size: 12px; font-weight: 800; margin-top: 6px; }
+  .gear-item-mods { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 4px 0 8px; }
+  .inventory-heading { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 7px; font-size: 13px; font-weight: 800; }
+  .inventory-count { color: var(--muted); font-size: 10px; font-weight: 500; }
+  .item-list { display: grid; gap: 8px; padding: 0 12px 12px; max-height: 390px; overflow-y: auto; }
+  .item-card { border: 1px solid var(--line); background: #1b2a40; border-radius: 10px; padding: 10px; }
+  .item-card.common { border-left: 3px solid #9eafc8; }
+  .item-card.rare { border-left: 3px solid #71b8ff; }
+  .item-card.legendary { border-left: 3px solid #d6a0ff; }
+  .item-card-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .item-title { font-size: 12px; font-weight: 850; }
+  .rarity-label { font-size: 9px; text-transform: uppercase; letter-spacing: .07em; font-weight: 900; }
+  .rarity-label.common { color: #b8c5d8; }
+  .rarity-label.rare { color: #71b8ff; }
+  .rarity-label.legendary { color: #d6a0ff; }
+  .item-level { color: var(--muted); font-size: 10px; margin-top: 3px; }
+  .item-mods { color: #c0cee2; font-size: 10px; line-height: 1.55; margin: 6px 0 8px; }
+  .item-card button { width: 100%; padding: 7px 9px; font-size: 11px; }
+  .equipment-stats { margin: 8px 12px 4px; padding: 10px; background: #111c2b; border: 1px solid #28384f; border-radius: 10px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+  .equipment-stats strong { color: var(--text); }
+  .danger-btn { background: #432735; border-color: #754052; }
+  .overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: #07101dcc; border-radius: 10px; padding: 18px; text-align: center; }
+  .overlay.show { display: flex; }
+  .overlay-card { max-width: 310px; background: #17243a; border: 1px solid #526987; border-radius: 14px; padding: 22px; box-shadow: 0 20px 50px #0009; }
+  .overlay-card h2 { margin: 0 0 8px; font-size: 24px; }
+  .overlay-card p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .arena-position { position: relative; }
+  .toast { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #263d5b; border: 1px solid #5c7ca5; color: white; padding: 9px 13px; border-radius: 9px; font-size: 12px; transition: .2s; z-index: 5; box-shadow: 0 8px 25px #0007; }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  footer { color: #71839e; font-size: 10px; text-align: center; margin: 12px 4px 0; }
+  @media (max-width: 850px) {
+    .layout { grid-template-columns: minmax(0, 1fr) 270px; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 650px) {
+    body { padding-left: 9px; padding-right: 9px; }
+    header { align-items: flex-start; }
+    .save-state { display: none; }
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+    .stat { padding: 9px; }
+    .layout { grid-template-columns: 1fr; }
+    .wave-controls { gap: 5px; }
+    .wave-input { width: 72px; }
+    canvas { height: min(112vw, 470px); min-height: 320px; }
+    .upgrade-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
+    .upgrade-panel > .panel-head,
+    .upgrade-panel > #upgradesView > .gold-banner,
+    .upgrade-panel > #upgradesView > .help,
+    .upgrade-panel > #upgradesView > .bottom-row,
+    .upgrade-panel > #goldView > .gold-metrics,
+    .upgrade-panel > #goldView > .help,
+    .upgrade-panel > #equipmentView > .gear-grid,
+    .upgrade-panel > #equipmentView > .equipment-stats,
+    .upgrade-panel > #equipmentView > .inventory-heading,
+    .upgrade-panel > #equipmentView > .item-list,
+    .upgrade-panel > #equipmentView > .help { grid-column: 1 / -1; }
+    .upgrade { margin-left: 10px; margin-right: 0; }
+    .upgrade:nth-of-type(odd) { margin-right: 10px; }
+    .help { margin-top: 4px; }
+  }
+  @media (max-width: 390px) {
+    .wave-label { display: none; }
+    .wave-input { width: 64px; }
+    .logo { width: 36px; height: 36px; }
+    .subtitle { font-size: 10px; }
+    .stat-label { font-size: 9px; }
+    .stat-value { font-size: 16px; }
+    .upgrade-panel { grid-template-columns: 1fr; }
+    .upgrade { margin: 0 10px 8px !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true">⚔</div>
+      <div>
+        <h1>STICK SURVIVOR</h1>
+        <div class="subtitle">A tiny idle arena · Browser demo</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span class="save-state" id="saveState">● Auto-save every 30s</span>
+      <button class="small-btn" id="pauseBtn" type="button">Ⅱ Pause</button>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Player stats">
+    <div class="stat">
+      <div class="stat-label">Health</div>
+      <div class="stat-value" id="healthText">100 / 100</div>
+      <div class="health-track"><div class="health-fill" id="healthFill"></div></div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Damage</div>
+      <div class="stat-value" id="damageText">5</div>
+      <div class="stat-sub">per target hit</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Regeneration</div>
+      <div class="stat-value" id="regenText">1.00</div>
+      <div class="stat-sub">HP per second</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Attack speed</div>
+      <div class="stat-value" id="attackSpeedText">1.00 / sec</div>
+      <div class="stat-sub">automatic area attack</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Mobs defeated</div>
+      <div class="stat-value" id="killsText">0</div>
+      <div class="stat-sub">all-time this run</div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Arena</h2>
+        <div class="wave-controls">
+          <span class="wave-tag" id="waveTag">WAVE 1</span>
+          <label class="wave-label" for="waveSelector">Go to wave</label>
+          <input class="wave-input" id="waveSelector" type="number" min="1" step="1" value="1" inputmode="numeric" aria-label="Wave number" />
+          <button class="small-btn" id="goWaveBtn" type="button">Go</button>
+        </div>
+      </div>
+      <div class="arena-wrap">
+        <div class="arena-position">
+          <canvas id="arena" aria-label="Arena showing your stick figure fighting incoming zombies"></canvas>
+          <div class="overlay show" id="reviveOverlay" aria-live="polite">
+            <div class="overlay-card">
+              <h2>Knocked out!</h2>
+              <p id="reviveText">Reviving in 15 seconds...</p>
+            </div>
+          </div>
+        </div>
+        <div class="arena-footer">
+          <div class="legend">
+            <span><i class="dot" style="background:#8ee6a7"></i>You</span>
+            <span><i class="dot" style="background:#83c879"></i>Zombie</span>
+            <span><i class="dot" style="background:#ffd166"></i>Attack area</span>
+          </div>
+          <span id="mobCount">0 enemies nearby</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel upgrade-panel">
+      <div class="panel-head tab-header">
+        <h2>Progression</h2>
+        <div class="tab-buttons" role="tablist" aria-label="Progression panels">
+          <button class="tab-button active" id="upgradesTabBtn" type="button" role="tab" aria-selected="true" aria-controls="upgradesView">Upgrades</button>
+          <button class="tab-button" id="goldTabBtn" type="button" role="tab" aria-selected="false" aria-controls="goldView">Gold/min</button>
+          <button class="tab-button" id="equipmentTabBtn" type="button" role="tab" aria-selected="false" aria-controls="equipmentView">Equipment</button>
+        </div>
+      </div>
+      <div id="upgradesView" class="tab-view" role="tabpanel" aria-labelledby="upgradesTabBtn">
+      <div class="gold-banner"><span>YOUR GOLD · PERMANENT</span><span class="gold-number" id="goldText">0</span></div>
+
+      <div class="upgrade">
+        <div class="upgrade-top"><span class="upgrade-name">♥ Health</span><span class="upgrade-level" id="healthLevel">Lv. 0</span></div>
+        <div class="upgrade-desc" id="healthDesc">Increase maximum health by 2%.</div>
+        <button class="buy-btn" id="buyHealth" type="button"><span>Upgrade health</span><span class="price" id="healthCost">50 gold</span></button>
+      </div>
+      <div class="upgrade">
+        <div class="upgrade-top"><span class="upgrade-name">✦ Damage</span><span class="upgrade-level" id="damageLevel">Lv. 0</span></div>
+        <div class="upgrade-desc" id="damageDesc">Increase attack damage by 2%.</div>
+        <button class="buy-btn" id="buyDamage" type="button"><span>Upgrade damage</span><span class="price" id="damageCost">50 gold</span></button>
+      </div>
+      <div class="upgrade">
+        <div class="upgrade-top"><span class="upgrade-name">✚ Regeneration</span><span class="upgrade-level" id="regenLevel">Lv. 0</span></div>
+        <div class="upgrade-desc" id="regenDesc">Increase regeneration by 2%.</div>
+        <button class="buy-btn" id="buyRegen" type="button"><span>Upgrade regen</span><span class="price" id="regenCost">50 gold</span></button>
+      </div>
+
+      <div class="help">
+        <strong>How combat works</strong><br />
+        Your stick figure stays in the middle and automatically attacks once per second. Every zombie inside the highlighted square takes damage. Zombies move toward you and deal damage when they reach you. New zombies spawn endlessly on every wave; choose waves manually with the selector. The game catches up using real elapsed time when you return from another tab.<br /><br />
+        <strong>Save safety</strong><br />
+        The game autosaves every 30 seconds. When you close the tab, it cannot keep running in the background; instead, it simulates the time since your last save when you reopen it, including estimated kills, gold, and equipment drops. Use Export Save to keep a backup JSON file. Browsers may store saves separately when you open copies of this HTML file from different folders or with different filenames. Use Import Save to restore a backup.
+      </div>
+      <div class="bottom-row">
+        <button class="small-btn" id="newRunBtn" type="button">New run</button>
+        <button class="small-btn" id="saveBtn" type="button">Save now</button>
+        <button class="small-btn" id="exportSaveBtn" type="button">Export save</button>
+        <button class="small-btn" id="importSaveBtn" type="button">Import save</button>
+        <button class="small-btn danger-btn" id="resetBtn" type="button">Erase save</button>
+        <input class="file-input-hidden" id="importSaveFile" type="file" accept=".json,application/json" />
+      </div>
+      </div>
+      <div id="goldView" class="tab-view" role="tabpanel" aria-labelledby="goldTabBtn" hidden>
+        <div class="gold-metrics">
+          <div class="gold-metric gold-metric-primary">
+            <div class="gold-metric-label">Actual gold / minute</div>
+            <div class="gold-metric-value" id="actualGoldPerMinute">0</div>
+            <div class="gold-metric-note" id="goldRateWindow">Based on gold earned this wave</div>
+          </div>
+          <div class="gold-metric">
+            <div class="gold-metric-label">Gold per zombie</div>
+            <div class="gold-metric-value" id="goldPerZombie">5</div>
+            <div class="gold-metric-note">At the selected wave</div>
+          </div>
+          <div class="gold-metric">
+            <div class="gold-metric-label">Spawn rate</div>
+            <div class="gold-metric-value" id="spawnRatePerMinute">53.6</div>
+            <div class="gold-metric-note">Zombies per minute</div>
+          </div>
+          <div class="gold-metric">
+            <div class="gold-metric-label">Potential gold / minute</div>
+            <div class="gold-metric-value" id="potentialGoldPerMinute">267.9</div>
+            <div class="gold-metric-note">Assuming every spawned zombie is defeated</div>
+          </div>
+        </div>
+        <div class="help gold-help">
+          <strong>How this estimate works</strong><br />
+          Actual gold/min measures gold earned from kills over the last 60 seconds of active play (or the full time on this wave if less than 60 seconds). Potential gold/min multiplies the wave's gold reward by the endless spawn rate. Your actual earnings can be lower if zombies survive or you are waiting to revive.
+        </div>
+      </div>
+      <div id="equipmentView" class="tab-view" role="tabpanel" aria-labelledby="equipmentTabBtn" hidden>
+        <div class="help">Every mob kill has a <strong>1% equipment drop chance</strong>, with equal odds for weapon, armor, or ring. Common items have their base modifier; rare items add one extra modifier; legendary items add two extra modifiers (including the rare modifier). Item stats scale by <strong>1.01 per item level</strong>, except legendary ring gold/sec, which equals its item level.</div>
+        <div class="gear-grid">
+          <div class="gear-slot">
+            <div class="gear-slot-top"><span>⚔ Weapon</span><span class="gear-empty" id="weaponSlotStatus">Empty</span></div>
+            <div id="weaponEquipped" class="gear-empty">No weapon equipped</div>
+            <button class="small-btn" id="unequipWeapon" type="button" disabled>Unequip weapon</button>
+          </div>
+          <div class="gear-slot">
+            <div class="gear-slot-top"><span>🛡 Armor</span><span class="gear-empty" id="armorSlotStatus">Empty</span></div>
+            <div id="armorEquipped" class="gear-empty">No armor equipped</div>
+            <button class="small-btn" id="unequipArmor" type="button" disabled>Unequip armor</button>
+          </div>
+          <div class="gear-slot">
+            <div class="gear-slot-top"><span>💍 Ring</span><span class="gear-empty" id="ringSlotStatus">Empty</span></div>
+            <div id="ringEquipped" class="gear-empty">No ring equipped</div>
+            <button class="small-btn" id="unequipRing" type="button" disabled>Unequip ring</button>
+          </div>
+        </div>
+        <div class="equipment-stats" id="equipmentStats">Equipment bonuses will appear here.</div>
+        <div class="inventory-heading"><span>Inventory</span><span class="inventory-count" id="inventoryCount">0 items</span></div>
+        <div class="item-list" id="inventoryList"></div>
+        <div class="help" id="emptyInventory">Equipment drops from mobs. Each killed mob has a 1% chance to drop an item (about one drop per 100 kills on average, but random streaks are normal). Equip items from your inventory to gain their bonuses.</div>
+      </div>
+    </aside>
+  </main>
+  <footer>Endless zombie spawns on every wave · Waves are selected manually · Offline progress is simulated when you reopen the game · Autosaves every 30 seconds · Progress saves in this browser · Export a JSON backup before opening a differently named copy of this HTML file</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+  const SAVE_KEY = 'stick-survivor-demo-v1';
+  const BACKUP_KEY = 'stick-survivor-demo-v1-backup';
+  const BASE = { maxHp: 100, damage: 5, regen: 1 };
+  const UPGRADE_BASE_COST = 50;
+  const COST_GROWTH = 1.05;
+  const STAT_GROWTH = 1.02;
+  const MOB_SPAWN_INTERVAL = 1.12;
+  const EQUIPMENT_DROP_CHANCE = 0.01;
+  const AUTOSAVE_INTERVAL_SECONDS = 30;
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const el = id => document.getElementById(id);
+
+  let state = freshState();
+  let canvasW = 640, canvasH = 480, dpr = 1;
+  let paused = false;
+  // Wall-clock time lets the simulation catch up after background-tab throttling.
+  let lastSimAt = Date.now();
+  let saveTimer = 0;
+  let toastTimer = 0;
+  let attackFlash = 0;
+  let attackTimer = 0;
+  let waveBanner = 1.4;
+  let equipmentUiDirty = true;
+
+  function freshState() {
+    return {
+      gold: 0, wave: 1, kills: 0, hp: BASE.maxHp, reviveTimer: 0,
+      upgrades: { health: 0, damage: 0, regen: 0 },
+      equipment: { weapon: null, armor: null, ring: null }, inventory: [],
+      mobs: [], spawnTimer: 0.45,
+      nextWaveTimer: 0, elapsed: 0, goldHistory: []
+    };
+  }
+
+  function equipped(slot) { return state.equipment && state.equipment[slot] ? state.equipment[slot] : null; }
+  function mod(slot, key) { const item = equipped(slot); return item && item.mods ? Math.max(0, Number(item.mods[key]) || 0) : 0; }
+  function maxHp() { return BASE.maxHp * Math.pow(STAT_GROWTH, state.upgrades.health) + mod('armor', 'hp'); }
+  function damage() { return BASE.damage * Math.pow(STAT_GROWTH, state.upgrades.damage) + mod('weapon', 'damage'); }
+  function regen() { return BASE.regen * Math.pow(STAT_GROWTH, state.upgrades.regen) + mod('armor', 'regen'); }
+  function attackSpeed() { return 1 + mod('weapon', 'attackSpeed'); }
+  function lifeSteal() { return mod('armor', 'lifeSteal'); }
+  function thorns() { return mod('ring', 'thorns'); }
+  function goldPerKillBonus() { return mod('weapon', 'goldBonus'); }
+  function bonusGoldPerKill() { return mod('ring', 'goldKill'); }
+  function goldPerSecond() { return mod('ring', 'goldPerSecond'); }
+  function upgradeCost(kind) { return Math.round(UPGRADE_BASE_COST * Math.pow(COST_GROWTH, state.upgrades[kind])); }
+  function mobStats() {
+    const scale = Math.pow(state.wave, 1.05);
+    return { hp: 20 * scale, damage: 3 * scale, gold: 5 * Math.pow(state.wave, 1.025) };
+  }
+  function fmt(n, digits = 1) {
+    if (!Number.isFinite(n)) return '0';
+    if (Math.abs(n) >= 1000000) return (n / 1000000).toFixed(2) + 'm';
+    if (Math.abs(n) >= 10000) return (n / 1000).toFixed(1) + 'k';
+    return n.toFixed(digits);
+  }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvasW = Math.max(300, rect.width);
+    canvasH = Math.max(300, rect.height);
+    canvas.width = Math.round(canvasW * dpr);
+    canvas.height = Math.round(canvasH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function spawnMob() {
+    const side = Math.floor(Math.random() * 4);
+    const margin = 24;
+    let x, y;
+    if (side === 0) { x = margin; y = 30 + Math.random() * (canvasH - 60); }
+    else if (side === 1) { x = canvasW - margin; y = 30 + Math.random() * (canvasH - 60); }
+    else if (side === 2) { x = 30 + Math.random() * (canvasW - 60); y = margin; }
+    else { x = 30 + Math.random() * (canvasW - 60); y = canvasH - margin; }
+    const stats = mobStats();
+    state.mobs.push({
+      x, y, hp: stats.hp, maxHp: stats.hp, damage: stats.damage,
+      gold: Math.max(1, Math.round(stats.gold)), wave: state.wave, attackTimer: Math.random() * 0.65,
+      hitFlash: 0, wobble: Math.random() * Math.PI * 2, size: 17 + Math.random() * 3
+    });
+  }
+
+  function buy(kind) {
+    if (paused) return;
+    const price = upgradeCost(kind);
+    if (state.gold < price) {
+      showToast('Not enough gold yet!');
+      return;
+    }
+    state.gold -= price;
+    if (kind === 'health') {
+      const oldMax = maxHp();
+      state.upgrades.health++;
+      const increase = maxHp() - oldMax;
+      if (state.reviveTimer <= 0) state.hp = Math.min(maxHp(), state.hp + increase);
+    } else {
+      state.upgrades[kind]++;
+    }
+    updateUI();
+    saveGame();
+    showToast(kind[0].toUpperCase() + kind.slice(1) + ' upgraded!');
+  }
+
+  function randomBetween(min, max) { return min + Math.random() * (max - min); }
+
+  function makeItem(level) {
+    const typeRoll = Math.random();
+    const type = typeRoll < 1 / 3 ? 'weapon' : typeRoll < 2 / 3 ? 'armor' : 'ring';
+    const rarityRoll = Math.random();
+    const rarity = rarityRoll < 0.01 ? 'legendary' : rarityRoll < 0.10 ? 'rare' : 'common';
+    const scale = Math.pow(1.01, Math.max(1, level));
+    const mods = {};
+    if (type === 'weapon') {
+      mods.damage = randomBetween(1, 3) * scale;
+      if (rarity === 'rare' || rarity === 'legendary') mods.attackSpeed = randomBetween(0.01, 0.03) * scale;
+      if (rarity === 'legendary') mods.goldBonus = randomBetween(0.10, 0.30) * scale;
+    } else if (type === 'armor') {
+      mods.hp = randomBetween(10, 30) * scale;
+      if (rarity === 'rare' || rarity === 'legendary') mods.regen = randomBetween(0.1, 0.3) * scale;
+      if (rarity === 'legendary') mods.lifeSteal = randomBetween(0.001, 0.003) * scale;
+    } else {
+      mods.goldKill = randomBetween(1, 3) * scale;
+      if (rarity === 'rare' || rarity === 'legendary') mods.thorns = randomBetween(0.001, 0.003) * scale;
+      if (rarity === 'legendary') mods.goldPerSecond = Math.max(1, level);
+    }
+    const id = 'gear-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 9);
+    return { id, type, rarity, level: Math.max(1, Math.floor(level)), mods, createdAt: Date.now() };
+  }
+
+  function itemName(item) {
+    return (item.rarity === 'legendary' ? 'Legendary ' : item.rarity === 'rare' ? 'Rare ' : '') +
+      item.type[0].toUpperCase() + item.type.slice(1) + ' · Lv. ' + item.level;
+  }
+
+  function itemModifierLines(item) {
+    const m = item.mods || {};
+    const lines = [];
+    if (m.damage) lines.push('+' + fmt(m.damage, 2) + ' damage');
+    if (m.attackSpeed) lines.push('+' + fmt(m.attackSpeed, 3) + ' attacks/sec');
+    if (m.goldBonus) lines.push('+' + fmt(m.goldBonus * 100, 2) + '% gold from kills');
+    if (m.hp) lines.push('+' + fmt(m.hp, 1) + ' maximum HP');
+    if (m.regen) lines.push('+' + fmt(m.regen, 3) + ' HP/sec regeneration');
+    if (m.lifeSteal) lines.push('+' + fmt(m.lifeSteal * 100, 3) + '% lifesteal');
+    if (m.goldKill) lines.push('+' + fmt(m.goldKill, 2) + ' gold per kill');
+    if (m.thorns) lines.push('+' + fmt(m.thorns * 100, 3) + '% thorns');
+    if (m.goldPerSecond) lines.push('+' + fmt(m.goldPerSecond, 2) + ' gold/sec');
+    return lines;
+  }
+
+  function recordGold(amount) {
+    if (!Number.isFinite(amount) || amount <= 0) return;
+    state.gold += amount;
+    state.goldHistory.push({ t: state.elapsed, amount });
+    if (state.goldHistory.length > 800) state.goldHistory = state.goldHistory.filter(entry => entry && Number.isFinite(entry.t) && entry.t >= state.elapsed - 60);
+  }
+
+  function maybeDropItem(mob) {
+    // Exactly 1% per mob killed: the average is one drop per 100 kills, not a guarantee.
+    if (Math.random() >= EQUIPMENT_DROP_CHANCE) return null;
+    const item = makeItem(mob.wave || state.wave);
+    state.inventory.unshift(item);
+    equipmentUiDirty = true;
+    return item;
+  }
+
+  function resolveDeadMobs() {
+    const survivors = [];
+    const drops = [];
+    for (const mob of state.mobs) {
+      if (mob.hp <= 0) {
+        const reward = mob.gold * (1 + goldPerKillBonus()) + bonusGoldPerKill();
+        recordGold(reward);
+        state.kills++;
+        const drop = maybeDropItem(mob);
+        if (drop) drops.push(drop);
+      } else survivors.push(mob);
+    }
+    state.mobs = survivors;
+    state.goldHistory = state.goldHistory.filter(entry => entry && Number.isFinite(entry.t) && entry.t >= state.elapsed - 60);
+    if (drops.length) {
+      const newest = drops[drops.length - 1];
+      showToast('Equipment drop! ' + itemName(newest) + (drops.length > 1 ? ' (+' + (drops.length - 1) + ' more)' : ''));
+    }
+  }
+
+  function damageMob(mob, amount, canLifesteal) {
+    if (!mob || mob.hp <= 0 || amount <= 0) return;
+    const dealt = Math.min(mob.hp, amount);
+    mob.hp -= amount;
+    mob.hitFlash = 0.14;
+    if (canLifesteal && lifeSteal() > 0) state.hp = Math.min(maxHp(), state.hp + dealt * lifeSteal());
+  }
+
+  function doAttack(attackCount = 1) {
+    const tile = Math.min(canvasW, canvasH) * 0.085;
+    const cx = canvasW / 2, cy = canvasH / 2;
+    const strikeDamage = damage() * Math.max(1, attackCount);
+    for (const mob of state.mobs) {
+      if (Math.abs(mob.x - cx) <= tile && Math.abs(mob.y - cy) <= tile) {
+        damageMob(mob, strikeDamage, true);
+      }
+    }
+    attackFlash = 0.22;
+    resolveDeadMobs();
+  }
+
+  function update(dt) {
+    if (paused || dt <= 0) return;
+    state.elapsed += dt;
+    // Gold-per-second equipment keeps earning while alive or waiting for revival.
+    const passiveGold = goldPerSecond() * dt;
+    if (passiveGold > 0) recordGold(passiveGold);
+
+    // A knockout pauses combat, then revives the player at full health.
+    if (state.reviveTimer > 0) {
+      state.reviveTimer = Math.max(0, state.reviveTimer - dt);
+      if (state.reviveTimer === 0) {
+        state.hp = maxHp();
+        // Remove every zombie that was left alive when the player was knocked out.
+        state.mobs = [];
+        attackTimer = 1;
+        updateUI();
+        showToast('Revived with full health! The arena is clear.');
+      }
+      return;
+    }
+
+    state.hp = Math.min(maxHp(), state.hp + regen() * dt);
+    attackFlash = Math.max(0, attackFlash - dt);
+    waveBanner = Math.max(0, waveBanner - dt);
+
+    // The player attacks once per second. All zombies in the square are hit.
+    attackTimer += dt;
+    const attackInterval = 1 / attackSpeed();
+    const attackCount = Math.floor(attackTimer / attackInterval);
+    if (attackCount > 0) {
+      attackTimer -= attackCount * attackInterval;
+      // Batch very fast attacks to avoid a huge loop at high item levels.
+      doAttack(attackCount);
+    }
+
+    // Every wave spawns zombies forever. There is no wave-clear condition or spawn limit.
+    // The loop also preserves all spawn intervals during background-time catch-up.
+    state.spawnTimer -= dt;
+    let spawnedThisStep = 0;
+    while (state.spawnTimer <= 0 && spawnedThisStep < 1000) {
+      spawnMob();
+      state.spawnTimer += MOB_SPAWN_INTERVAL;
+      spawnedThisStep++;
+    }
+
+    const cx = canvasW / 2, cy = canvasH / 2;
+    for (const mob of state.mobs) {
+      const dx = cx - mob.x, dy = cy - mob.y;
+      const dist = Math.max(0.001, Math.hypot(dx, dy));
+      const contactDistance = Math.min(canvasW, canvasH) * 0.055;
+      if (dist > contactDistance) {
+        const speed = 37 + Math.min(state.wave * 0.7, 22);
+        mob.x += (dx / dist) * speed * dt;
+        mob.y += (dy / dist) * speed * dt;
+      } else {
+        mob.attackTimer -= dt;
+        if (mob.attackTimer <= 0) {
+          state.hp -= mob.damage;
+          mob.attackTimer = 1;
+          mob.hitFlash = 0.1;
+          // Thorns only damages the mob that landed this hit; reflected damage cannot lifesteal.
+          if (thorns() > 0) damageMob(mob, mob.damage * thorns(), false);
+        }
+      }
+      mob.hitFlash = Math.max(0, mob.hitFlash - dt);
+      mob.wobble += dt * 5;
+    }
+
+    resolveDeadMobs();
+    if (state.hp <= 0) {
+      state.hp = 0;
+      startRevival();
+      return;
+    }
+
+    // Waves never advance automatically. When this wave is cleared, wait for
+    // the player to choose another wave using the selector.
+    state.nextWaveTimer = 0;
+  }
+
+  function advanceElapsed(seconds) {
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+
+    // Small simulation steps keep movement, attacks, and spawns consistent during
+    // catch-up after a background tab is throttled or the browser has been closed.
+    // The page itself does not execute while closed; elapsed time is simulated on return.
+    let remaining = seconds;
+    const stepSize = 0.1;
+    while (remaining > 0) {
+      const step = Math.min(stepSize, remaining);
+      update(step);
+      remaining -= step;
+    }
+
+    saveTimer += seconds;
+    if (saveTimer >= AUTOSAVE_INTERVAL_SECONDS) {
+      saveGame(false);
+    }
+  }
+
+  function startRevival() {
+    state.hp = 0;
+    state.reviveTimer = 15;
+    showToast('Knocked out! Reviving in 15 seconds.');
+    updateUI();
+    // Save at the end of this simulation batch, after any background catch-up completes.
+    saveTimer = 5;
+  }
+
+  function selectedWave() {
+    const value = Number(el('waveSelector').value);
+    if (!Number.isSafeInteger(value) || value < 1) {
+      showToast('Enter a whole wave number of 1 or higher.');
+      return null;
+    }
+    return value;
+  }
+
+  function goToWave() {
+    if (paused) return;
+    const target = selectedWave();
+    if (target === null) return;
+    state.wave = target;
+    state.mobs = [];
+    state.goldHistory = [];
+    state.elapsed = 0;
+    state.spawnTimer = 0.45;
+    state.nextWaveTimer = 0;
+    waveBanner = 1.4;
+    updateUI();
+    saveGame();
+    showToast('Jumped to wave ' + target + '.');
+  }
+
+  function drawBackground() {
+    ctx.fillStyle = '#101a29';
+    ctx.fillRect(0, 0, canvasW, canvasH);
+    const grid = 32;
+    ctx.strokeStyle = 'rgba(117, 151, 189, .09)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= canvasW; x += grid) { ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, canvasH); }
+    for (let y = 0; y <= canvasH; y += grid) { ctx.moveTo(0, y + .5); ctx.lineTo(canvasW, y + .5); }
+    ctx.stroke();
+    // Subtle center platform.
+    ctx.fillStyle = 'rgba(69, 100, 135, .09)';
+    ctx.fillRect(canvasW / 2 - 70, canvasH / 2 - 70, 140, 140);
+    ctx.strokeStyle = 'rgba(119, 157, 197, .12)';
+    ctx.strokeRect(canvasW / 2 - 70.5, canvasH / 2 - 70.5, 141, 141);
+  }
+
+  function drawAttackArea() {
+    const tile = Math.min(canvasW, canvasH) * 0.085;
+    const cx = canvasW / 2, cy = canvasH / 2;
+    ctx.fillStyle = attackFlash > 0 ? 'rgba(255, 209, 102, .22)' : 'rgba(255, 209, 102, .075)';
+    ctx.fillRect(cx - tile, cy - tile, tile * 2, tile * 2);
+    ctx.strokeStyle = attackFlash > 0 ? 'rgba(255, 209, 102, .95)' : 'rgba(255, 209, 102, .42)';
+    ctx.lineWidth = attackFlash > 0 ? 2.5 : 1.2;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(cx - tile + .5, cy - tile + .5, tile * 2 - 1, tile * 2 - 1);
+    ctx.setLineDash([]);
+  }
+
+  function drawPlayer() {
+    const x = canvasW / 2, y = canvasH / 2;
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.lineCap = 'square';
+    ctx.lineJoin = 'round';
+    // soft shadow
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.beginPath(); ctx.ellipse(0, 15, 11, 4, 0, 0, Math.PI * 2); ctx.fill();
+    // stick figure body
+    ctx.strokeStyle = '#8ee6a7'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, -13, 6, 0, Math.PI * 2); ctx.fillStyle = '#d5ffe0'; ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, -6); ctx.lineTo(0, 8);
+    ctx.moveTo(0, -1); ctx.lineTo(-10, 5);
+    ctx.moveTo(0, -1); ctx.lineTo(10, 5);
+    ctx.moveTo(0, 8); ctx.lineTo(-8, 17);
+    ctx.moveTo(0, 8); ctx.lineTo(8, 17);
+    ctx.stroke();
+    if (attackFlash > 0) {
+      ctx.strokeStyle = 'rgba(255, 209, 102, .9)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 25 + (0.22 - attackFlash) * 35, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawZombie(mob) {
+    const x = Math.round(mob.x), y = Math.round(mob.y + Math.sin(mob.wobble) * 1.1);
+    const s = mob.size;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    ctx.fillRect(-s * .55, s * .55, s * 1.1, 4);
+    const body = mob.hitFlash > 0 ? '#d8ffad' : '#71b86e';
+    const dark = mob.hitFlash > 0 ? '#efffd8' : '#365d49';
+    // intentionally chunky, pixel-like zombie
+    ctx.fillStyle = dark; ctx.fillRect(-s * .52, -s * .72, s * 1.04, s * .78);
+    ctx.fillStyle = body; ctx.fillRect(-s * .43, -s * .62, s * .86, s * .72);
+    ctx.fillStyle = '#d2e99a'; ctx.fillRect(-s * .30, -s * .86, s * .60, s * .20);
+    ctx.fillStyle = '#263b34'; ctx.fillRect(-s * .23, -s * .47, 3, 3); ctx.fillRect(s * .08, -s * .47, 3, 3);
+    ctx.fillStyle = '#f0f4c5'; ctx.fillRect(-s * .20, -s * .22, s * .40, 2);
+    ctx.fillStyle = body; ctx.fillRect(-s * .75, -s * .48, s * .22, s * .58); ctx.fillRect(s * .53, -s * .48, s * .22, s * .58);
+    ctx.fillStyle = dark; ctx.fillRect(-s * .34, 0, s * .25, s * .28); ctx.fillRect(s * .09, 0, s * .25, s * .28);
+    // health bar
+    const barW = 28, ratio = Math.max(0, mob.hp / mob.maxHp);
+    ctx.fillStyle = '#263344'; ctx.fillRect(-barW / 2, -s - 10, barW, 4);
+    ctx.fillStyle = ratio > .5 ? '#87df8b' : ratio > .25 ? '#e7c96d' : '#f17b79';
+    ctx.fillRect(-barW / 2, -s - 10, barW * ratio, 4);
+    ctx.restore();
+  }
+
+  function draw() {
+    if (!ctx) return;
+    drawBackground();
+    drawAttackArea();
+    for (const mob of state.mobs) drawZombie(mob);
+    drawPlayer();
+    if (waveBanner > 0 && state.reviveTimer <= 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, waveBanner * 1.5);
+      ctx.textAlign = 'center';
+      ctx.font = '800 22px ui-sans-serif, system-ui';
+      ctx.fillStyle = '#fff1bd';
+      ctx.shadowColor = '#000'; ctx.shadowBlur = 8;
+      ctx.fillText('WAVE ' + state.wave, canvasW / 2, 38);
+      ctx.restore();
+    }
+    if (paused) {
+      ctx.fillStyle = 'rgba(5, 11, 20, .48)'; ctx.fillRect(0, 0, canvasW, canvasH);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '800 24px ui-sans-serif, system-ui';
+      ctx.fillText('PAUSED', canvasW / 2, canvasH / 2 - 4);
+      ctx.font = '12px ui-sans-serif, system-ui'; ctx.fillStyle = '#bdcce0';
+      ctx.fillText('Tap Resume to continue', canvasW / 2, canvasH / 2 + 20);
+    }
+  }
+
+  function setProgressionTab(tab) {
+    const showUpgrades = tab === 'upgrades';
+    const showGold = tab === 'gold';
+    const showEquipment = tab === 'equipment';
+    el('upgradesView').hidden = !showUpgrades;
+    el('goldView').hidden = !showGold;
+    el('equipmentView').hidden = !showEquipment;
+    for (const [name, active] of [['upgrades', showUpgrades], ['gold', showGold], ['equipment', showEquipment]]) {
+      const button = el(name + 'TabBtn');
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-selected', String(active));
+    }
+    if (showEquipment) renderEquipmentUI();
+  }
+
+  function renderEquipmentUI() {
+    if (!equipmentUiDirty) return;
+    for (const slot of ['weapon', 'armor', 'ring']) {
+      const item = equipped(slot);
+      const box = el(slot + 'Equipped');
+      const status = el(slot + 'SlotStatus');
+      const button = el('unequip' + slot[0].toUpperCase() + slot.slice(1));
+      box.replaceChildren();
+      if (item) {
+        status.textContent = item.rarity.toUpperCase() + ' · Lv. ' + item.level;
+        status.className = 'rarity-label ' + item.rarity;
+        const name = document.createElement('div'); name.className = 'gear-item-name'; name.textContent = itemName(item); box.appendChild(name);
+        const mods = document.createElement('div'); mods.className = 'gear-item-mods'; mods.textContent = itemModifierLines(item).join(' · '); box.appendChild(mods);
+        box.className = '';
+        button.disabled = false;
+      } else {
+        status.textContent = 'Empty'; status.className = 'gear-empty';
+        box.textContent = 'No ' + slot + ' equipped'; box.className = 'gear-empty';
+        button.disabled = true;
+      }
+    }
+    const list = el('inventoryList');
+    list.replaceChildren();
+    const inventory = Array.isArray(state.inventory) ? state.inventory : [];
+    el('inventoryCount').textContent = inventory.length + (inventory.length === 1 ? ' item' : ' items');
+    el('emptyInventory').hidden = inventory.length > 0;
+    for (const item of inventory) {
+      const card = document.createElement('div'); card.className = 'item-card ' + (item.rarity || 'common');
+      const top = document.createElement('div'); top.className = 'item-card-top';
+      const title = document.createElement('div'); title.className = 'item-title'; title.textContent = item.type[0].toUpperCase() + item.type.slice(1);
+      const rarity = document.createElement('span'); rarity.className = 'rarity-label ' + item.rarity; rarity.textContent = item.rarity;
+      top.append(title, rarity); card.appendChild(top);
+      const level = document.createElement('div'); level.className = 'item-level'; level.textContent = 'Item level ' + item.level; card.appendChild(level);
+      const mods = document.createElement('div'); mods.className = 'item-mods'; mods.textContent = itemModifierLines(item).join(' · '); card.appendChild(mods);
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = 'Equip ' + item.type; button.addEventListener('click', () => equipItem(item.id)); card.appendChild(button);
+      card.title = itemName(item); list.appendChild(card);
+    }
+    const bonusLines = [];
+    if (damage() > BASE.damage * Math.pow(STAT_GROWTH, state.upgrades.damage)) bonusLines.push('+' + fmt(damage() - BASE.damage * Math.pow(STAT_GROWTH, state.upgrades.damage), 2) + ' damage');
+    if (maxHp() > BASE.maxHp * Math.pow(STAT_GROWTH, state.upgrades.health)) bonusLines.push('+' + fmt(maxHp() - BASE.maxHp * Math.pow(STAT_GROWTH, state.upgrades.health), 1) + ' max HP');
+    if (attackSpeed() > 1) bonusLines.push('+' + fmt(attackSpeed() - 1, 3) + ' attacks/sec');
+    if (regen() > BASE.regen * Math.pow(STAT_GROWTH, state.upgrades.regen)) bonusLines.push('+' + fmt(regen() - BASE.regen * Math.pow(STAT_GROWTH, state.upgrades.regen), 3) + ' regen');
+    if (goldPerKillBonus() > 0) bonusLines.push('+' + fmt(goldPerKillBonus() * 100, 2) + '% gold/kill');
+    if (bonusGoldPerKill() > 0) bonusLines.push('+' + fmt(bonusGoldPerKill(), 2) + ' gold/kill');
+    if (lifeSteal() > 0) bonusLines.push(fmt(lifeSteal() * 100, 3) + '% lifesteal');
+    if (thorns() > 0) bonusLines.push(fmt(thorns() * 100, 3) + '% thorns');
+    if (goldPerSecond() > 0) bonusLines.push('+' + fmt(goldPerSecond(), 2) + ' gold/sec');
+    el('equipmentStats').textContent = 'Active bonuses: ' + (bonusLines.length ? bonusLines.join(' · ') : 'None — equip an item to gain bonuses.');
+    equipmentUiDirty = false;
+  }
+
+  function equipItem(id) {
+    const index = state.inventory.findIndex(item => item.id === id);
+    if (index < 0) return;
+    const item = state.inventory[index];
+    const oldMax = maxHp();
+    state.inventory.splice(index, 1);
+    const previous = equipped(item.type);
+    if (previous) state.inventory.unshift(previous);
+    state.equipment[item.type] = item;
+    const newMax = maxHp();
+    if (state.reviveTimer <= 0) state.hp = Math.max(0, Math.min(newMax, state.hp + newMax - oldMax));
+    equipmentUiDirty = true;
+    updateUI(); saveGame(); showToast(itemName(item) + ' equipped!');
+  }
+
+  function unequipItem(slot) {
+    const item = equipped(slot);
+    if (!item) return;
+    const oldMax = maxHp();
+    state.inventory.unshift(item);
+    state.equipment[slot] = null;
+    const newMax = maxHp();
+    if (state.reviveTimer <= 0) state.hp = Math.min(newMax, Math.max(0, state.hp + newMax - oldMax));
+    equipmentUiDirty = true;
+    updateUI(); saveGame(); showToast(slot[0].toUpperCase() + slot.slice(1) + ' unequipped.');
+  }
+
+  function goldRateStats() {
+    const windowSeconds = Math.min(60, Math.max(0, state.elapsed));
+    const cutoff = state.elapsed - 60;
+    const earned = state.goldHistory.reduce((sum, entry) => {
+      return entry && Number.isFinite(entry.t) && entry.t >= cutoff ? sum + Math.max(0, Number(entry.amount) || 0) : sum;
+    }, 0);
+    const actualPerMinute = windowSeconds > 0 ? earned * 60 / windowSeconds : 0;
+    const baseGoldPerZombie = Math.max(1, Math.round(mobStats().gold));
+    const goldPerZombie = baseGoldPerZombie * (1 + goldPerKillBonus()) + bonusGoldPerKill();
+    const spawnPerMinute = 60 / MOB_SPAWN_INTERVAL;
+    return { actualPerMinute, windowSeconds, goldPerZombie, spawnPerMinute, potentialPerMinute: goldPerZombie * spawnPerMinute + goldPerSecond() * 60 };
+  }
+
+  function updateUI() {
+    const currentMax = maxHp();
+    const hp = Math.max(0, Math.min(state.hp, currentMax));
+    el('healthText').textContent = fmt(hp, 1) + ' / ' + fmt(currentMax, 1);
+    el('healthFill').style.width = (currentMax > 0 ? (hp / currentMax) * 100 : 0) + '%';
+    el('damageText').textContent = fmt(damage(), 2);
+    el('regenText').textContent = fmt(regen(), 3);
+    el('attackSpeedText').textContent = fmt(attackSpeed(), 2) + ' / sec';
+    el('killsText').textContent = state.kills.toLocaleString();
+    el('goldText').textContent = Math.floor(state.gold).toLocaleString();
+    el('waveTag').textContent = 'WAVE ' + state.wave;
+    el('mobCount').textContent = state.mobs.length + ' enemies on the field · endless spawning';
+    const goldStats = goldRateStats();
+    el('actualGoldPerMinute').textContent = fmt(goldStats.actualPerMinute, 1);
+    el('goldPerZombie').textContent = goldStats.goldPerZombie.toLocaleString();
+    el('spawnRatePerMinute').textContent = fmt(goldStats.spawnPerMinute, 1);
+    el('potentialGoldPerMinute').textContent = fmt(goldStats.potentialPerMinute, 1);
+    el('goldRateWindow').textContent = goldStats.windowSeconds > 0
+      ? 'Rolling 60-second rate · ' + Math.min(60, goldStats.windowSeconds).toFixed(0) + 's measured on this wave'
+      : 'Earn gold from kills to calculate your actual rate';
+    for (const kind of ['health', 'damage', 'regen']) {
+      const cost = upgradeCost(kind);
+      el(kind + 'Level').textContent = 'Lv. ' + state.upgrades[kind];
+      el(kind + 'Cost').textContent = cost.toLocaleString() + ' gold';
+      const button = el('buy' + kind[0].toUpperCase() + kind.slice(1));
+      button.disabled = paused || state.gold < cost;
+    }
+    el('buyHealth').disabled = paused || state.gold < upgradeCost('health');
+    el('buyDamage').disabled = paused || state.gold < upgradeCost('damage');
+    el('buyRegen').disabled = paused || state.gold < upgradeCost('regen');
+    el('goWaveBtn').disabled = paused;
+    el('newRunBtn').disabled = paused;
+    el('reviveOverlay').classList.toggle('show', state.reviveTimer > 0);
+    renderEquipmentUI();
+    if (state.reviveTimer > 0) {
+      el('reviveText').textContent = 'Combat is paused. You will return with full health in ' + Math.ceil(state.reviveTimer) + ' second' + (Math.ceil(state.reviveTimer) === 1 ? '' : 's') + '.';
+    }
+  }
+
+  function makeSaveData() {
+    return {
+        version: 6,
+        savedAt: Date.now(),
+        gold: state.gold, wave: state.wave, kills: state.kills, hp: state.hp, reviveTimer: state.reviveTimer,
+        upgrades: state.upgrades, equipment: state.equipment, inventory: state.inventory, mobs: state.mobs,
+        spawnTimer: state.spawnTimer, nextWaveTimer: state.nextWaveTimer,
+        elapsed: state.elapsed, goldHistory: state.goldHistory
+      };
+  }
+
+  function isCompatibleSave(data, key = '') {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+    const upgrades = data.upgrades || data.upgradeLevels || data.permanentUpgrades;
+    const recognizableKey = String(key).toLowerCase().includes('stick');
+    const recognizableShape = upgrades && typeof upgrades === 'object' &&
+      (Object.prototype.hasOwnProperty.call(data, 'gold') || Object.prototype.hasOwnProperty.call(data, 'wave'));
+    return Boolean((recognizableKey || recognizableShape) && recognizableShape);
+  }
+
+  function saveProgressScore(data) {
+    const upgrades = data.upgrades || data.upgradeLevels || data.permanentUpgrades || {};
+    const levelTotal = ['health', 'damage', 'regen'].reduce((sum, k) => sum + Math.max(0, Number(upgrades[k]) || 0), 0);
+    return levelTotal * 1000000 + Math.max(0, Number(data.gold) || 0) * 100 +
+      Math.max(0, Number(data.kills) || 0) + Math.max(1, Number(data.wave) || 1) * 0.01;
+  }
+
+  function applySaveData(data) {
+    const upgrades = data.upgrades || data.upgradeLevels || data.permanentUpgrades || {};
+    const savedAt = Number(data.savedAt || data.timestamp);
+    lastSimAt = Number.isFinite(savedAt) && savedAt > 0 && savedAt <= Date.now() ? savedAt : Date.now();
+    state.gold = Math.max(0, Number(data.gold) || 0);
+    state.wave = Math.max(1, Math.floor(Number(data.wave) || 1));
+    state.kills = Math.max(0, Math.floor(Number(data.kills) || 0));
+    state.upgrades = {
+      health: Math.max(0, Math.floor(Number(upgrades.health) || 0)),
+      damage: Math.max(0, Math.floor(Number(upgrades.damage) || 0)),
+      regen: Math.max(0, Math.floor(Number(upgrades.regen) || 0))
+    };
+    const validItem = item => item && ['weapon', 'armor', 'ring'].includes(item.type) &&
+      ['common', 'rare', 'legendary'].includes(item.rarity) && Number.isFinite(Number(item.level)) && item.mods && typeof item.mods === 'object';
+    const savedEquipment = data.equipment || {};
+    state.equipment = {
+      weapon: validItem(savedEquipment.weapon) && savedEquipment.weapon.type === 'weapon' ? savedEquipment.weapon : null,
+      armor: validItem(savedEquipment.armor) && savedEquipment.armor.type === 'armor' ? savedEquipment.armor : null,
+      ring: validItem(savedEquipment.ring) && savedEquipment.ring.type === 'ring' ? savedEquipment.ring : null
+    };
+    state.inventory = Array.isArray(data.inventory) ? data.inventory.filter(validItem).slice(0, 5000) : [];
+    equipmentUiDirty = true;
+    const savedHp = Number(data.hp);
+    state.hp = Number.isFinite(savedHp) ? Math.max(0, Math.min(savedHp, maxHp())) : maxHp();
+    state.reviveTimer = Math.max(0, Number(data.reviveTimer) || 0);
+    if (state.hp <= 0 && state.reviveTimer <= 0) state.reviveTimer = 15;
+    state.mobs = Array.isArray(data.mobs) ? data.mobs.filter(m => m && Number.isFinite(Number(m.x)) && Number.isFinite(Number(m.y)) && Number.isFinite(Number(m.hp))).slice(0, 100).map(m => ({ ...m, wave: Math.max(1, Math.floor(Number(m.wave) || state.wave)) })) : [];
+    state.spawnTimer = Math.max(0, Number(data.spawnTimer) || 0.5);
+    state.nextWaveTimer = Math.max(0, Number(data.nextWaveTimer) || 0);
+    state.elapsed = Math.max(0, Number(data.elapsed) || 0);
+    state.goldHistory = Array.isArray(data.goldHistory)
+      ? data.goldHistory.filter(entry => entry && Number.isFinite(Number(entry.t)) && Number(entry.t) >= state.elapsed - 60 && Number.isFinite(Number(entry.amount)))
+          .map(entry => ({ t: Number(entry.t), amount: Math.max(0, Number(entry.amount)) }))
+      : [];
+    attackTimer = 0;
+    equipmentUiDirty = true;
+  }
+
+  function cleanupSaveCopies() {
+    // Intentionally keep older compatible save copies: they are recovery points.
+  }
+
+  function saveGame(show = false) {
+    try {
+      const data = makeSaveData();
+      // Keep the previous valid main save as a safety net before replacing it.
+      const previousRaw = localStorage.getItem(SAVE_KEY);
+      if (previousRaw) {
+        try {
+          const previous = JSON.parse(previousRaw);
+          if (isCompatibleSave(previous, SAVE_KEY)) localStorage.setItem(BACKUP_KEY, previousRaw);
+        } catch (_) {}
+      }
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      saveTimer = 0;
+      el('saveState').textContent = '● Saved';
+      if (show) showToast('Progress saved on this device.');
+    } catch (err) {
+      el('saveState').textContent = '● Save unavailable';
+      if (show) showToast('This browser blocked local saving. Use Export Save for a backup.');
+    }
+  }
+
+  function loadGame() {
+    try {
+      const candidates = [];
+      // Search every locally accessible key, not only the current key. This finds
+      // saves from older demo builds and saves partitioned under older key names.
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw || raw.length > 2_000_000) continue;
+          const data = JSON.parse(raw);
+          if (isCompatibleSave(data, key)) candidates.push({ key, data, score: saveProgressScore(data), savedAt: Number(data.savedAt || data.timestamp) || 0 });
+        } catch (_) {}
+      }
+      if (!candidates.length) return false;
+      // Prefer the save with the most permanent progress. This avoids an empty
+      // newly-created save hiding a more valuable save under an older filename/key.
+      candidates.sort((a, b) => b.score - a.score || b.savedAt - a.savedAt);
+      const chosen = candidates[0];
+      applySaveData(chosen.data);
+      if (chosen.key !== SAVE_KEY) localStorage.setItem(SAVE_KEY, JSON.stringify(makeSaveData()));
+      cleanupSaveCopies();
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function exportSave() {
+    try {
+      const data = makeSaveData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stick-survivor-save-backup.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Save backup exported! Keep that JSON file safe.');
+    } catch (err) {
+      showToast('Could not export save in this browser.');
+    }
+  }
+
+  function importSaveFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(String(reader.result || ''));
+        if (!isCompatibleSave(data, 'stick-survivor-import')) throw new Error('Invalid save file');
+        const summary = 'Import ' + Math.floor(Number(data.gold) || 0).toLocaleString() + ' gold and saved upgrades? This replaces current progress.';
+        if (!window.confirm(summary)) return;
+        applySaveData(data);
+        cleanupSaveCopies();
+        saveGame(false);
+        el('waveSelector').value = String(state.wave);
+        updateUI();
+        showToast('Save imported successfully!');
+      } catch (err) {
+        showToast('That file is not a valid Stick Survivor save.');
+      }
+    };
+    reader.onerror = () => showToast('Could not read that save file.');
+    reader.readAsText(file);
+  }
+
+  function startNewRun() {
+    const target = selectedWave();
+    if (target === null || paused) return;
+    // Gold and upgrade levels are permanent; only this run's wave, mobs, and kill count reset.
+    const permanentGold = state.gold;
+    const permanentUpgrades = { ...state.upgrades };
+    const permanentEquipment = { ...state.equipment };
+    const permanentInventory = [...state.inventory];
+    state = freshState();
+    state.gold = permanentGold;
+    state.upgrades = permanentUpgrades;
+    state.equipment = permanentEquipment;
+    state.inventory = permanentInventory;
+    equipmentUiDirty = true;
+    state.wave = target;
+    state.hp = maxHp();
+    paused = false;
+    attackFlash = 0;
+    attackTimer = 0;
+    waveBanner = 1.4;
+    el('pauseBtn').textContent = 'Ⅱ Pause';
+    saveGame();
+    updateUI();
+    showToast('New run started at wave ' + target + '. Gold and upgrades kept!');
+  }
+
+  function resetGame() {
+    const accepted = window.confirm('Erase ALL saved progress, including gold and permanent upgrades? This cannot be undone.');
+    if (!accepted) return;
+    state = freshState();
+    equipmentUiDirty = true;
+    paused = false;
+    attackFlash = 0;
+    attackTimer = 0;
+    waveBanner = 1.4;
+    el('pauseBtn').textContent = 'Ⅱ Pause';
+    el('waveSelector').value = '1';
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        try { if (isCompatibleSave(JSON.parse(localStorage.getItem(key) || 'null'), key)) keys.push(key); } catch (_) {}
+      }
+      keys.forEach(key => localStorage.removeItem(key));
+      localStorage.removeItem(BACKUP_KEY);
+    } catch (_) {}
+    saveGame();
+    updateUI();
+    showToast('All progress erased.');
+  }
+
+  function showToast(message) {
+    const toast = el('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1700);
+  }
+
+  function frame() {
+    const now = Date.now();
+    const elapsedSeconds = Math.max(0, (now - lastSimAt) / 1000);
+    lastSimAt = now;
+    advanceElapsed(elapsedSeconds);
+    draw();
+    updateUI();
+    requestAnimationFrame(frame);
+  }
+
+  el('upgradesTabBtn').addEventListener('click', () => setProgressionTab('upgrades'));
+  el('goldTabBtn').addEventListener('click', () => setProgressionTab('gold'));
+  el('equipmentTabBtn').addEventListener('click', () => setProgressionTab('equipment'));
+  for (const slot of ['weapon', 'armor', 'ring']) el('unequip' + slot[0].toUpperCase() + slot.slice(1)).addEventListener('click', () => unequipItem(slot));
+  el('buyHealth').addEventListener('click', () => buy('health'));
+  el('buyDamage').addEventListener('click', () => buy('damage'));
+  el('buyRegen').addEventListener('click', () => buy('regen'));
+  el('pauseBtn').addEventListener('click', () => {
+    paused = !paused;
+    el('pauseBtn').textContent = paused ? '▶ Resume' : 'Ⅱ Pause';
+    updateUI();
+  });
+  el('saveBtn').addEventListener('click', () => saveGame(true));
+  el('exportSaveBtn').addEventListener('click', exportSave);
+  el('importSaveBtn').addEventListener('click', () => el('importSaveFile').click());
+  el('importSaveFile').addEventListener('change', event => { importSaveFile(event.target.files && event.target.files[0]); event.target.value = ''; });
+  el('resetBtn').addEventListener('click', resetGame);
+  el('newRunBtn').addEventListener('click', startNewRun);
+  el('goWaveBtn').addEventListener('click', goToWave);
+  el('waveSelector').addEventListener('keydown', event => {
+    if (event.key === 'Enter') goToWave();
+  });
+  function saveBeforeLeaving() {
+    const now = Date.now();
+    const elapsedSinceLastFrame = Math.max(0, (now - lastSimAt) / 1000);
+    if (elapsedSinceLastFrame > 0) advanceElapsed(elapsedSinceLastFrame);
+    lastSimAt = now;
+    saveGame(false);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveBeforeLeaving();
+  });
+  // pagehide is more reliable than beforeunload on some mobile browsers.
+  window.addEventListener('pagehide', saveBeforeLeaving);
+  window.addEventListener('beforeunload', saveBeforeLeaving);
+
+  resizeCanvas();
+  const loaded = loadGame();
+  const bootNow = Date.now();
+  const awaySeconds = Math.max(0, (bootNow - lastSimAt) / 1000);
+  lastSimAt = bootNow;
+  if (loaded && awaySeconds > 0.25) {
+    advanceElapsed(awaySeconds);
+    // Persist the catch-up immediately so the same away-time is never counted twice.
+    saveGame(false);
+  }
+  el('waveSelector').value = String(state.wave);
+  updateUI();
+  if (loaded) showToast(awaySeconds > 1 ? 'Welcome back! Recovered saved progress and updated background time.' : 'Saved progress loaded.');
+  else showToast('No save found at this file location. Use Import Save to restore a backup.');
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
